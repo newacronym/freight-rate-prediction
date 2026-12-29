@@ -1,0 +1,5 @@
+scored on,absolute error in,loads,mean,median,90th percentile,95th percentile
+clean rates,%,28488.0,1.3547,1.1451,2.7891,3.3259
+clean rates,$,28488.0,32.2012,21.4387,75.2564,100.5689
+all rates,%,28890.0,3.7267,1.1643,2.899,3.5334
+all rates,$,28890.0,86.2832,21.8769,80.1638,111.7456

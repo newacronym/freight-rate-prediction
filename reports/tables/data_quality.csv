@@ -1,0 +1,8 @@
+count,train_test,validation
+loads,48000.0,12000.0
+duplicate load_id,0.0,0.0
+negative weight,292.0,145.0
+missing weight,300.0,165.0
+missing market_index,374.0,249.0
+touches a city not in training,0.0,1447.0
+corrupted posted_rate,677.0,

@@ -1,0 +1,2 @@
+MAPE %,Random 5-fold,May-Jun,Jul-Aug,Sep-Oct,Forward mean,"Forward mean, all rates"
+CatBoost with cities and lanes,1.3064,1.9431,1.561,1.7797,1.7613,4.1141

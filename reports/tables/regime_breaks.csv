@@ -1,0 +1,6 @@
+window,period,loads,mape_%,mae_$,rmse_$,r2,bias_%
+May-Jun,known regime,9571.0,1.2362,30.1873,44.0756,0.999,0.002
+Jul-Aug,known regime,3748.0,1.2131,29.1563,42.3605,0.999,0.0259
+Jul-Aug,after a break,5790.0,1.5994,37.527,53.4219,0.9984,1.2704
+Sep-Oct,known regime,4918.0,1.1965,28.2885,40.8372,0.9991,0.0738
+Sep-Oct,after a break,4461.0,1.5846,36.4812,50.8767,0.9986,-1.2395

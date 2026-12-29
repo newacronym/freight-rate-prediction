@@ -1,0 +1,7 @@
+model,loads touch,mape_%,mae_$,bias_%
+Rate model,known cities,1.3539,31.4018,0.0742
+Rate model,one hidden city,1.523,39.3325,0.0782
+Rate model without location,known cities,1.3881,32.1673,0.0833
+Rate model without location,one hidden city,2.4606,56.3663,0.3265
+Boosted trees,known cities,2.0324,46.9103,-0.4019
+Boosted trees,one hidden city,2.1098,54.1258,-0.3456

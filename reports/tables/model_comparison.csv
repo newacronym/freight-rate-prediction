@@ -1,0 +1,6 @@
+MAPE %,Random 5-fold,May-Jun,Jul-Aug,Sep-Oct,Forward mean,"Forward mean, all rates"
+Median rate per mile lookup,4.1596,6.098,3.6984,3.5478,4.4481,6.7389
+Boosted trees with quote_signal,1.0576,2.0074,3.6018,1.9155,2.5083,4.8337
+Boosted trees,1.403,2.0873,2.0478,1.8524,1.9958,4.3512
+Rate model,1.1854,1.2362,1.4476,1.3811,1.355,3.7278
+Rate model + trees on residuals,1.182,1.2321,1.4421,1.3804,1.3515,3.7244

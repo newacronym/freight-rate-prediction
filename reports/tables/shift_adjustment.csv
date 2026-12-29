@@ -1,0 +1,5 @@
+window,breaks seen in training,ratio,"submitted, mape_%","adjusted, mape_%"
+May-Jun,1.0,0.07,1.2362,1.2362
+Jul-Aug,1.0,0.0705,1.4476,1.1997
+Sep-Oct,2.0,0.0633,1.3811,1.2394
+mean,,,1.355,1.2251

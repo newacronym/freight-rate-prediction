@@ -1,0 +1,8 @@
+lane effects,value
+lanes,4013.0
+median loads per lane,10.0
+most loads on a lane,39.0
+"typical size of a lane effect, %",0.8948
+"share kept with 2 loads, %",49.5252
+"share kept with 10 loads, %",83.0679
+"share kept with 20 loads, %",90.7509

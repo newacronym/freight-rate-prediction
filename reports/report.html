@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Freight rate prediction: validation report</title>
+<style>
+  @page { size: Letter; margin: 0.6in 0.8in 0.65in; @bottom-right { content: counter(page); font: 8.5pt "Helvetica Neue", Arial, sans-serif; color: #666; } }
+  body { font: 9.6pt/1.42 "Helvetica Neue", Arial, sans-serif; color: #191919; margin: 0; }
+  h1 { font-size: 18pt; line-height: 1.2; margin: 0 0 1pt; color: #064a56; }
+  .subtitle { color: #555; margin-bottom: 10pt; }
+  h2 { font-size: 12pt; margin: 14pt 0 4pt; color: #064a56; break-after: avoid; }
+  p { margin: 0 0 7pt; }
+  ul { margin: 0 0 7pt; padding-left: 15pt; }
+  li { margin-bottom: 4pt; }
+  code { font: 9pt Menlo, Consolas, monospace; }
+  b code { font-weight: 700; }
+  figure { margin: 7pt 0 8pt; break-inside: avoid; }
+  figure img { width: 100%; display: block; }
+  figure.small img { width: 78%; }
+  figure.windows img { width: 72%; }
+  figure.medium img { width: 90%; }
+  figure.december img { width: 92%; }
+  figcaption { font-size: 8.5pt; color: #555; margin-top: 3pt; }
+  table { border-collapse: collapse; width: 100%; margin: 7pt 0 9pt; font-size: 9pt; break-inside: avoid; }
+  th { text-align: left; font-weight: 600; border-bottom: 1pt solid #064a56; padding: 3pt 7pt 3pt 0; vertical-align: bottom; }
+  td { border-bottom: 0.5pt solid #ddd; padding: 2.8pt 7pt 2.8pt 0; vertical-align: top; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .chosen td { font-weight: 700; background: #eaf2f3; }
+  .chosen td:first-child { padding-left: 4pt; }
+  .group th { border-bottom: none; padding: 0 7pt 0 0; color: #555; font-weight: 400; text-align: center; }
+  .group th span { display: block; border-bottom: 0.5pt solid #999; padding-bottom: 1.5pt; }
+  .gap { padding-left: 14pt !important; }
+  .checks { width: 72%; }
+  .right { padding-left: 24pt; white-space: nowrap; }
+  .formula { background: #f3f6f7; padding: 7pt 10pt; margin: 6pt 0 8pt; line-height: 1.55; break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<h1>Freight rate prediction: validation report</h1>
+<p class="subtitle">Spotter Machine Learning Engineer assessment</p>
+
+<p>I tested the submitted model on three two-month periods it had not seen. Its mean absolute percentage error (MAPE) was <b>1.35%</b> on clean rates, and <b>3.73%</b> once the 1.4% of rates that look corrupted are included. The strongest tree model I tried got 1.76% and 4.11%. Two decisions matter most:</p>
+<ul>
+  <li><b>I validated forward in time, not with a random split.</b> Every load to price moves in November or December, after the last labeled day.</li>
+  <li><b>I left out <code>quote_signal</code>.</b> It looks like the best feature in the training data, and a random split rewards using it. In the months to be priced I found no link between it and the expected rate.</li>
+</ul>
+
+<h2>1. How I split the data</h2>
+
+<p>The labeled loads run from January to October, and the 12,000 loads to price are all from November and December. A random split would let a model learn from the same days it is tested on, which is not the job. I used three forward windows instead. Each one trains on everything up to a cut-off and is scored on the next two months.</p>
+
+<figure class="windows">
+  <img src="figures/validation_windows.png" alt="Three validation windows, each scored on the two months after its training data ends">
+</figure>
+
+<p>No rate from the test months reaches a model during training. Four more choices shape the scores:</p>
+<ul>
+  <li><b>Corrupted rates.</b> About 1.4% of labeled rates look corrupted (section 3), so I report the error with and without them. I set aside test rates below two-thirds or above 1.5 times the median training rate per mile for their equipment and distance band. The rate model has no say in it, though it would pick the same 402 loads.</li>
+  <li><b>New cities.</b> Eight cities, touching 1,447 of the loads to price, never appear in training. So in each window I also hid eight random cities, five times over, and scored the loads that touch one.</li>
+  <li><b>Market conditions.</b> I treat <code>market_index</code> as known, because the validation file includes it (section 7).</li>
+  <li><b>Metric.</b> The brief does not name one. I use MAPE because the model's percentage error is about the same for short and long loads, while its dollar error mostly reflects distance (section 6).</li>
+</ul>
+
+<h2>2. What the split showed</h2>
+
+<table>
+  <tr class="group"><th></th><th colspan="5"><span>Clean rates</span></th><th class="gap"><span>All rates</span></th></tr>
+  <tr><th>MAPE, %</th><th class="num">Random<br>5-fold</th><th class="num">May–Jun</th><th class="num">Jul–Aug</th><th class="num">Sep–Oct</th><th class="num">Mean of the<br>3 windows</th><th class="num gap">Mean of the<br>3 windows</th></tr>
+  <tr><td>Lookup table: median rate per mile</td><td class="num">4.16</td><td class="num">6.10</td><td class="num">3.70</td><td class="num">3.55</td><td class="num">4.45</td><td class="num">6.74</td></tr>
+  <tr><td>Boosted trees with <code>quote_signal</code></td><td class="num">1.06</td><td class="num">2.01</td><td class="num">3.60</td><td class="num">1.92</td><td class="num">2.51</td><td class="num">4.83</td></tr>
+  <tr><td>Boosted trees without it</td><td class="num">1.40</td><td class="num">2.09</td><td class="num">2.05</td><td class="num">1.85</td><td class="num">2.00</td><td class="num">4.35</td></tr>
+  <tr><td>CatBoost, also given cities and lanes</td><td class="num">1.31</td><td class="num">1.94</td><td class="num">1.56</td><td class="num">1.78</td><td class="num">1.76</td><td class="num">4.11</td></tr>
+  <tr><td>Rate model with boosted trees on top</td><td class="num">1.18</td><td class="num">1.23</td><td class="num">1.44</td><td class="num">1.38</td><td class="num">1.35</td><td class="num">3.72</td></tr>
+  <tr class="chosen"><td>Rate model (submitted)</td><td class="num">1.19</td><td class="num">1.24</td><td class="num">1.45</td><td class="num">1.38</td><td class="num">1.35</td><td class="num">3.73</td></tr>
+</table>
+
+<ul>
+  <li><b>The random split picks the wrong model.</b> It ranks boosted trees with <code>quote_signal</code> first. Tested forward in time, that model's error more than doubles.</li>
+  <li><b>The rate model beats the lookup table and every standalone tree model in all three windows.</b> Adding trees on top of it changes the error by less than 0.01 points, so I submitted the simpler model.</li>
+  <li><b>New cities cost little.</b> Loads touching a hidden city had an error of 1.52%, against 1.35% for the rest. Without coordinates in the model it would have been 2.46%. One new city, Laredo, lies south of every training city, so I also hid the ten southernmost cities. Loads touching one of those had an error of 1.50%.</li>
+</ul>
+
+<h2>3. Data problems and what I did about them</h2>
+
+<table>
+  <tr><th style="width:43%">Problem</th><th class="num">Training<br>loads</th><th class="num">Loads<br>to price</th><th style="padding-left:12pt">What I did</th></tr>
+  <tr><td><code>quote_signal</code> tracks the rate per mile in training, but its direction changes from month to month</td><td class="num">all</td><td class="num">all</td><td style="padding-left:12pt">Left it out (explained below)</td></tr>
+  <tr><td>Rates that look corrupted, 0.18 to 0.44 or 2.3 to 5.3 times the expected rate</td><td class="num">677</td><td class="num">unknown</td><td style="padding-left:12pt">Dropped from training (explained below)</td></tr>
+  <tr><td>Negative weights</td><td class="num">292</td><td class="num">145</td><td style="padding-left:12pt">Treated as sign errors. With the sign removed, these loads are priced like any other</td></tr>
+  <tr><td>Missing weights</td><td class="num">300</td><td class="num">165</td><td style="padding-left:12pt">Median weight, plus a flag</td></tr>
+  <tr><td>Missing <code>market_index</code></td><td class="num">374</td><td class="num">249</td><td style="padding-left:12pt">Average of the other loads that day</td></tr>
+  <tr><td>City coordinates are not the real ones. Los Angeles is about 390 miles off</td><td class="num">all</td><td class="num">all</td><td style="padding-left:12pt">Used as given, because they agree with the distance column. I joined no outside map data</td></tr>
+</table>
+
+<p><b>Corrupted rates.</b> In training I drop rates more than 1.5 times above or below the model's own expected rate. I cannot prove that these 677 rates are errors, but the evidence is strong. Every other rate is within 7% of its expected value, with nothing in between. They are too low (337) as often as too high (340), which premium loads would not be. I found nothing else about a load that predicts them: a gradient-boosted classifier given the load's other features had a five-fold cross-validated ROC-AUC of 0.508, where 0.5 is a coin flip. Keeping them in training makes the forward error worse, from 1.35% to 1.76% on clean rates and from 3.73% to 4.13% on all rates.</p>
+
+<figure class="small">
+  <img src="figures/quote_signal.png" alt="Rank correlation of quote_signal with the expected rate per mile: near +1 or -1 in nine labeled months, near zero in August, November and December">
+</figure>
+
+<p><b><code>quote_signal</code>.</b> November and December have no labels, so I compared it with the rate per mile expected by a model that never sees it. In January to October this comparison agrees with the one based on actual rates. In November and December it finds no link. I also looked for less obvious patterns. The rest of a load's features explain over 95% of <code>quote_signal</code> in the nine months when it works, and none of it in August, November or December. Without labels for those two months this is strong evidence, not proof.</p>
+
+<h2>4. The model</h2>
+
+<p>The logarithm of the rate per mile is a sum of effects, fitted by ridge regression:</p>
+
+<p class="formula">log(rate / miles) = equipment + <i>f</i>(miles) + <i>g</i>(weight) + <i>h</i>(pickup) + <i>h</i>(delivery) + lane<br>
+<span style="padding-left:76pt">+ <i>b</i> × market_index + <i>c</i> × day + market level + quarter-end surge + noise</span></p>
+
+<p><i>f</i>, <i>g</i> and <i>h</i> are smooth curves (splines), and <i>h</i> takes coordinates. The market level is one constant for each stretch between market shifts. The surge has its own size for each equipment type. The lane effect is what a lane has left over on average, pulled towards zero when there is little data: a lane with 2 loads keeps about half of it, a lane with 20 loads about 90%. I chose this form for three reasons:</p>
+<ul>
+  <li><b>It matches how the prices behave.</b> The effects multiply each other, so in logarithms they add up.</li>
+  <li><b>It can look ahead.</b> The trend carries on into November and December. A regression tree predicts a constant beyond its last training day.</li>
+  <li><b>It handles new cities and thin lanes.</b> Location comes from coordinates, not city names, and a new lane simply has no lane effect.</li>
+</ul>
+
+<figure class="medium">
+  <img src="figures/time_structure.png" alt="Fitted rate level through 2025 for one fixed load, by equipment type, with the forecast for November and December">
+  <figcaption>Lines are the model's rate for one fixed load, with the weekly cycle removed. Each dot is the line plus that day's average gap between actual and expected rates, so the dots show how closely the model fits the days it learned from. Section 6 shows days it had not seen.</figcaption>
+</figure>
+
+<p>Rates drift up by about 0.5% a month. The market level shifts abruptly on 16 April, 25 July and 3 October. All three shifts are visible in <code>market_index</code>, which shows none in November or December. By the last day of a quarter the surge adds 2.7% for Dry Van, 5.5% for Reefer and 8.8% for Flatbed.</p>
+
+<p>Each part earns its place. The 1.35% error in the forward windows rises to 3.02% without <code>market_index</code>, 2.54% without the quarter-end surge, 2.53% without weight, 1.56% without the trend, 1.51% without lane effects and 1.43% without the market level shifts.</p>
+
+<h2>5. December prediction chart</h2>
+
+<figure class="december">
+  <img src="../scorer_results/candidate_december.png" alt="Predicted December 2025 rate for Lexington to Fort Wayne, produced by score.py">
+  <figcaption>Produced by the provided <code>score.py</code>.</figcaption>
+</figure>
+
+<ul>
+  <li><b>The weekly wave</b> follows <code>market_index</code>, which peaks on Thursdays. The chart inputs do not include it, so I used the average for the validation loads moving on the same date.</li>
+  <li><b>The climb</b> is mostly the quarter-end surge. Comparing Thursdays, the rate goes from $863 on 4 December to $883 on 25 December.</li>
+</ul>
+
+<p>The surge is the main assumption here, so I tested it directly. Using only earlier data, the model priced the last ten days of June and of September with an average bias of 0.2% or less for every equipment type. Without the surge it would have been 1.3% to 5.7% too low.</p>
+
+<h2>6. Where the errors are</h2>
+
+<p>On clean rates in the three windows, half of the predictions are within $21 of the actual rate and 95% are within $101. In percentages, half are within 1.1% and 95% within 3.3%. MAE is the mean absolute error.</p>
+
+<table>
+  <tr><th>Kind of load</th><th class="num">Loads</th><th class="num">MAPE, %</th><th class="num">MAE, $</th><th class="right">Distance, miles</th><th class="num">Loads</th><th class="num">MAPE, %</th><th class="num">MAE, $</th></tr>
+  <tr><td>Dry Van</td><td class="num">16,155</td><td class="num">1.36</td><td class="num">31</td><td class="right">Under 250</td><td class="num">1,642</td><td class="num">1.42</td><td class="num">7</td></tr>
+  <tr><td>Reefer</td><td class="num">7,147</td><td class="num">1.35</td><td class="num">35</td><td class="right">250 to 1,000</td><td class="num">13,448</td><td class="num">1.34</td><td class="num">19</td></tr>
+  <tr><td>Flatbed</td><td class="num">5,186</td><td class="num">1.35</td><td class="num">33</td><td class="right">1,000 to 2,000</td><td class="num">8,903</td><td class="num">1.35</td><td class="num">40</td></tr>
+  <tr><td>Negative weight, repaired</td><td class="num">160</td><td class="num">1.32</td><td class="num">31</td><td class="right">Over 2,000</td><td class="num">4,495</td><td class="num">1.38</td><td class="num">65</td></tr>
+  <tr><td><b>Missing weight</b></td><td class="num">175</td><td class="num"><b>2.32</b></td><td class="num">59</td><td class="right">All loads</td><td class="num">28,488</td><td class="num">1.35</td><td class="num">32</td></tr>
+</table>
+
+<p>Equipment and distance make almost no difference. Loads with no weight do: they are right on average, but each one is less certain, because the price depends on a weight the model has to guess. That applies to 165 of the loads to price.</p>
+
+<figure class="small">
+  <img src="figures/forward_errors.png" alt="Daily bias from May to October: near zero, except about +1.3% after the 25 July shift and about -1.2% after the 3 October shift">
+  <figcaption>Each dot is one day's average signed error, from a model trained only on the months before that window. Above zero is too high.</figcaption>
+</figure>
+
+<h2>7. What to expect, and what could go wrong</h2>
+
+<ul>
+  <li><b>While the market level held, the error was about 1.2%, or roughly $30 a load,</b> on clean rates. <code>market_index</code> shows no shift in November or December, so that is the closest guide to this forecast. After a shift the model had not seen, the error rose to 1.6%.</li>
+  <li><b>Corrupted rates in the scoring data would dominate the averages.</b> With them included, the three windows give a MAPE of 3.5% to 3.9% and a root mean squared error of $618 to $629, against $44 to $49 without them. The median error barely moves, from 1.15% to 1.16%.</li>
+  <li><b>The model needs <code>market_index</code> for the day it is pricing.</b> It predicts rates for given market conditions, not the conditions themselves. When I replaced the index with a simple forecast, its weekday averages over the last four weeks, the error rose from 1.35% to 2.16%. Live use would need a proper forecast of the index, or prices for several scenarios.</li>
+  <li><b>Thanksgiving and Christmas are untested.</b> The model has no holiday effect because seven holidays between January and October showed none: each was within 0.2% of the expected rate.</li>
+  <li><b>The settings I chose by hand barely matter.</b> Changing them one at a time moves the error by less than 0.02 points and the November and December price level by less than 0.1%. The exception is the quarter-end curve: one straight 45-day or 60-day climb fits worse.</li>
+  <li><b>The forward windows are not a blind test.</b> I explored all ten labeled months before settling on the form of the model. Within each window the fitted values come from earlier data only, but the ideas behind them do not. Spotter's scoring will be the first blind test.</li>
+  <li><b>What I would try next.</b> Letting the rate level move in proportion to a new jump in <code>market_index</code> would have cut the forward error from 1.35% to 1.23%, even with each jump measured only from the days up to the one being priced. I left it out because it rests on only three past shifts. With no shift visible in November or December, it would not change these predictions.</li>
+</ul>
+
+<h2>8. Robustness checks at a glance</h2>
+
+<p>Each row changes one thing. The error is the mean over the forward windows, on clean rates.</p>
+
+<table class="checks">
+  <tr><th>Check</th><th class="num">MAPE, %</th></tr>
+  <tr class="chosen"><td>Submitted model</td><td class="num">1.35</td></tr>
+  <tr><td>Six overlapping windows, one starting each month, instead of three</td><td class="num">1.33</td></tr>
+  <tr><td>Quarter-end curve replaced by one straight 45-day climb</td><td class="num">1.41</td></tr>
+  <tr><td>Quarter-end curve replaced by one straight 60-day climb</td><td class="num">1.58</td></tr>
+  <tr><td>Any other setting changed, one at a time</td><td class="num">1.35 to 1.37</td></tr>
+  <tr><td><code>market_index</code> forecast instead of known</td><td class="num">2.16</td></tr>
+  <tr><td>Rate level moved with each new market shift (not submitted)</td><td class="num">1.23</td></tr>
+</table>
+
+</body>
+</html>
